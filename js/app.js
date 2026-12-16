@@ -73,7 +73,7 @@ function renderTable(){
         `<td class="n">${N0(v.volumeKg)}</td><td class="n">${N2(x.sc)}</td>${cN(x.P,R,1)}${cN(x.valor,R,1)}${cN(x.dif,R,1)}`+
         `<td class="n">${x.fp?R(x.fp):"-"}</td>${cN(x.res,R,1)}${cN(x.resTot,R,1)}<td></td>${cN(x.cred,R,1)}${cN(x.resCred,R,1)}`+
         `<td class="n"><input type="text" class="frete-in frIn${x.fr==null?" pend":""}" inputmode="decimal" data-key="${esc(c.id)}|${esc(v.id)}" data-orig="${esc(toBR(x.fr,2))}" value="${esc(toBR(x.fr,2))}" placeholder="${podeEditar()?"digite R$/sc":"-"}"${podeEditar()?"":" disabled"} title="Digite o frete realizado (R$/sc) e tecle Enter"></td>`+
-        `${x.fr!=null?`<td class="n">${R(x.fretePrevTot)}</td><td class="n">${R(x.freteRealTot)}</td>`:`<td></td><td></td>`}${lpF(x.desvio)}${mv(x.resTot,1)}${lpR(x.resRealTot,x.fr==null)}${mv(x.final,0)}<td></td></tr>`;
+        `${x.fr!=null?`<td class="n">${R(x.fretePrevTot)}</td><td class="n">${R(x.freteRealTot)}</td>`:`<td></td><td></td>`}${lpF(x.desvio)}${mv(x.resTot,1)}${lpR(x.resRealTot,x.fr==null)}${mv(x.final,0)}<td><button class="btn sm so-edicao" data-del="${esc(c.id)}|${esc(v.id)}" title="Desvincular só este contrato de compra">Desvincular</button></td></tr>`;
     });
     const lbl=n===1?"TOTAL VENDEDOR":`TOTAL ${n} VENDEDORES – PREÇO MÉDIO PONDERADO`;
     h+=`<tr class="resumo"><td></td><td>RESUMO</td><td></td><td></td><td>${lbl}</td><td></td>`+
@@ -504,6 +504,30 @@ async function saveParams(){
   try{await api.salvarParametros(np);params=np;renderAll();$("#paramMsg").textContent="Parâmetros salvos.";}catch(e){$("#paramMsg").innerHTML=`<span class="prej">${esc(e.message||"Não foi possível salvar.")}</span>`;}
 }
 
+/* ---------------- desvincular (um, alguns ou todos) ---------------- */
+async function desvincularContratos(c,marcado){
+  const vs=c.vendedores, kg=kgS(c.produto), unico=vs.length===1;
+  const linhas=vs.map(v=>`<label class="desv"><input type="checkbox" class="dvSel" value="${esc(v.id)}"${unico||v.id===marcado?" checked":""}>
+    <span><b>${esc(v.numero||"s/ nº")}</b> · ${esc(v.nome)}<span class="note">${f0.format(v.volumeKg/kg)} sc · ${isN(v.preco)?R(v.preco)+"/sc":"A FIXAR"}${v.cidade?" · "+esc(v.cidade):""}${v.freteReal!=null?` · frete realizado ${fR.format(v.freteReal)}/sc`:""}</span></span></label>`).join("");
+  const sel=()=>[...document.querySelectorAll(".dvSel")].filter(x=>x.checked).map(x=>x.value);
+  const p=dialogo({titulo:"Desvincular contratos de compra",largo:true,perigo:true,ok:"Desvincular",
+    html:`Venda <b>${esc(c.numero||"s/ nº")}</b> (${esc(c.comprador)}). Marque as compras que quer desvincular:
+      <div class="desv-lista">${unico?"":`<label class="desv todos"><input type="checkbox" id="dvTodos"><span><b>Selecionar todos</b> (${vs.length})</span></label>`}${linhas}</div><div class="note" id="dvInfo" role="status"></div>`,
+    validar:()=>{const ids=sel(); return ids.length?ids:false;}});
+  const info=()=>{const ids=sel(), esc1=vs.filter(v=>ids.includes(v.id)), n=ids.length, resto=vs.length-n, t=$("#dvTodos");
+    if(t){t.checked=n===vs.length;t.indeterminate=n>0&&n<vs.length;}
+    $("#mYes").disabled=!n; $("#mYes").textContent=n?`Desvincular ${n} de ${vs.length}`:"Desvincular";
+    const sacas=f0.format(esc1.reduce((x,v)=>x+v.volumeKg,0)/kg);
+    $("#dvInfo").innerHTML=!n?"Nenhuma compra marcada.":
+      `${sacas} sc voltam para a aba <b>Compras</b> e ficam em aberto na venda (aba <b>Vendas</b>). ${resto?`${resto===1?"A outra compra continua vinculada":`As outras ${resto} compras continuam vinculadas`}.`:"A venda fica sem nenhuma compra vinculada e sai da aba Contratos."} Nenhum contrato é apagado.`+
+      (esc1.some(v=>v.freteReal!=null)?`<br><b class="prej">Atenção:</b> o frete realizado lançado nas compras marcadas será perdido.`:"");};
+  $("#mText").onchange=e=>{if(e.target.id==="dvTodos")document.querySelectorAll(".dvSel").forEach(x=>x.checked=e.target.checked); info();};
+  info();
+  const ids=await p; $("#mText").onchange=null; $("#mYes").disabled=false;
+  if(!ids)return;
+  try{const n=await api.desvincular(ids); await recarregar(); toast(n===1?"1 compra desvinculada.":`${n} compras desvinculadas.`);}catch(e){toast(e.message);}
+}
+
 /* ---------------- navegação / eventos ---------------- */
 function show(v){
   if(v==="novo"&&!podeEditar())v="contratos";
@@ -535,9 +559,7 @@ $("#tbl").addEventListener("click",e=>{
         (compartilhadas?`<p class="note" style="margin-top:10px">${compartilhadas} compra(s) também ligada(s) a outra venda não serão apagadas, só perdem o vínculo com este contrato.</p>`:""),
       validar:()=>{const cb=document.getElementById("exCompras");return {comCompras:cb?cb.checked:false};}})
     .then(async r=>{ if(!r)return; try{const n=await api.excluirContrato(c.id,r.comCompras); await recarregar(); toast(n?`Contrato excluído, com ${n} compra(s).`:"Contrato excluído.");}catch(err){toast(err.message);} });}
-  if(dl){const c=contratos.find(x=>x.id===dl.dataset.del);if(!c)return;
-    dialogo({titulo:"Desvincular contrato?",html:`A venda <b>${esc(c.numero||"s/ nº")}</b> (${esc(c.comprador)}) e as ${c.vendedores.length} compra(s) vinculadas a ela voltam para as abas <b>Vendas</b> e <b>Compras</b>. Nenhum contrato é apagado.${c.vendedores.some(v=>v.freteReal!=null)?"<br><br><b>Atenção:</b> os fretes realizados lançados nesses vínculos serão perdidos.":""}`,ok:"Desvincular",perigo:true})
-      .then(async ok=>{ if(!ok)return; try{await api.salvarVinculos(c.id,[]); await recarregar(); toast("Contratos desvinculados.");}catch(e){toast(e.message);} });}
+  if(dl){const [cid,vid]=dl.dataset.del.split("|"), c=contratos.find(x=>x.id===cid); if(c)desvincularContratos(c,vid);}
 });
 $("#tbl").addEventListener("change",e=>{if(e.target.classList.contains("frIn"))saveFreteInline(e.target);});
 $("#tbl").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.classList.contains("frIn")){e.preventDefault();saveFreteInline(e.target);

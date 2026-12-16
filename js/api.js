@@ -138,6 +138,14 @@ async function excluir(tabela, id, padrao) {
 export const excluirVenda = (id) => excluir("contratos", id, "Não foi possível excluir a venda.");
 export const excluirCompra = (id) => excluir("contratos_compra", id, "Não foi possível excluir a compra.");
 
+/** Desvincula só os vínculos escolhidos. Os outros vínculos da venda não são tocados. */
+export async function desvincular(ids) {
+  const { data, error } = await supabase.from("vinculos").delete().in("id", ids).select("id");
+  if (error) throw falha(error, "Não foi possível desvincular.");
+  if (!data || !data.length) throw new Error("Nada foi desvinculado: o vínculo já não existe ou seu perfil não permite.");
+  return data.length;
+}
+
 /** Grava a lista completa de vínculos de uma venda (lista vazia = desvincular tudo). */
 export async function salvarVinculos(vendaId, lista) {
   const { error } = await supabase.rpc("salvar_vinculos", {

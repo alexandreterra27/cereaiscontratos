@@ -175,3 +175,11 @@ tr.puxado td{background:#f3f8f1}
 table.grid.det td{font-size:12.5px}
 .pill-w{background:var(--warn-bg);color:var(--warn)}
 .modal.largo #mText{color:var(--ink)}
+
+/* ---------- desvincular ---------- */
+.desv-lista{margin:12px 0 8px;border:1px solid var(--line);border-radius:8px;max-height:45vh;overflow:auto}
+.desv{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-bottom:1px solid #f0f2ee;cursor:pointer;color:var(--ink);font-size:13.5px}
+.desv:last-child{border-bottom:0}.desv:hover{background:#f6f9f5}
+.desv.todos{background:var(--brand-2);position:sticky;top:0}
+.desv input{margin-top:2px;width:16px;height:16px;flex:none}
+.desv .note{display:block;margin-top:2px}
