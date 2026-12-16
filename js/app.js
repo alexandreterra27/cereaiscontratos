@@ -2,7 +2,7 @@
 //  Sistema de Vinculações de Contratos – Grupo Parceiro Agronegócios
 //  Tela principal: contratos, cadastro, frete realizado e parâmetros.
 // =====================================================================
-import { PRODUTOS as PRODS, NOME_PRODUTO as PNAME, parametrosPadrao, isN, parseBR, kgSaca, creditoPresumido, calcularContrato, montarContratosVinculados, calcularPosicao, vinculadoPorContrato } from "./calc.js";
+import { PRODUTOS as PRODS, NOME_PRODUTO as PNAME, parametrosPadrao, isN, parseBR, kgSaca, creditoPresumido, calcularContrato, montarContratosVinculados, calcularPosicao, calcularMedias, vinculadoPorContrato } from "./calc.js";
 import * as api from "./api.js";
 
 let contratos=[], vendas=[], compras=[], vinculos=[], params=parametrosPadrao(), loaded=false, usuario=null, perfil=null, pararTempoReal=null, usuarios=[];
@@ -142,6 +142,23 @@ function montar(){
 const sc=(kg,produto)=>kg/kgS(produto);
 const hoje=()=>new Date(Date.now()-3*3600e3).toISOString().slice(0,10);
 const opt=x=>`<option value="${esc(x)}">`;
+
+/* ---------------- aba Médias (sempre ponderadas por sacas) ---------------- */
+function renderMedias(){
+  if(!loaded){$("#mediasCorpo").innerHTML=`<div class="card empty">Carregando contratos…</div>`;return;}
+  const m=calcularMedias(contratos,params), T=m.total, n=v=>v?f0.format(Math.round(v)):"-";
+  const din=v=>isN(v)?fR.format(v):"-", cor=v=>isN(v)?`<b class="${v>=-0.005?"lucro":"prej"}">${fR.format(v)}</b>`:"-";
+  const cols=L=>`<td>${din(L.mVenda)}</td><td>${din(L.mCompra)}</td><td>${din(L.mFrete)}</td><td>${cor(L.mLucro)}</td><td>${cor(L.mLucroCred)}</td><td>${L.sc?din(L.lucro):"-"}</td><td>${cor(L.mReal)}${L.scReal&&L.sc-L.scReal>0.5?`<span class="sub">${n(L.scReal)} de ${n(L.sc)} sc</span>`:""}</td>`;
+  const TH=`<th>Preço venda</th><th>Preço compra</th><th>Frete previsto</th><th>Lucro previsto/sc</th><th>Lucro + crédito/sc</th><th>Lucro previsto total</th><th>Lucro realizado/sc</th>`;
+  const peso=(a,b)=>b?(100*a/b).toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1})+"%":"-";
+  const resumo=(nome,L,cls="")=>`<tr class="${cls}"><td>${nome}</td><td>${n(L.sc)}</td><td>${peso(L.sc,T.sc)}</td>${cols(L)}</tr>`;
+  const blocos=PRODS.map(p=>{
+    const P=m.porProduto[p], lista=P.contratos.slice().sort((a,b)=>sortKey(b.c).localeCompare(sortKey(a.c)));
+    const corpo=lista.map(L=>`<tr><td>${esc(L.c.numero||"s/ nº")}</td><td class="e">${D(L.c.data)}</td><td class="e">${esc(L.c.comprador)}</td><td>${n(L.sc)}${L.scFora>0.5?`<span class="sub">${n(L.scFora)} sc a fixar</span>`:""}</td><td>${L.sc?peso(L.sc,P.sc):"-"}</td>${L.sc?cols(L):`<td colspan="7" class="afix">A FIXAR (fora da média)</td>`}</tr>`).join("");
+    return `<div class="card posicao"><h3>${prodTag(p)} ${lista.length} contrato(s)</h3>${lista.length?`<div class="rolar"><table><thead><tr><th>Nº contrato</th><th class="e">Data</th><th class="e">Comprador</th><th>Sacas</th><th>Peso</th>${TH}</tr></thead><tbody>${corpo}<tr class="tot"><td>Média ${PNAME[p]}</td><td></td><td></td><td>${n(P.sc)}</td><td>${P.sc?"100%":"-"}</td>${cols(P)}</tr></tbody></table></div>`:`<p class="note" style="margin:0">Nenhum contrato vinculado.</p>`}</div>`;}).join("");
+  $("#mediasCorpo").innerHTML=`<div class="card posicao"><h3>Média de todos os contratos (R$ por saca)</h3><div class="rolar"><table><thead><tr><th>Produto</th><th>Sacas</th><th>Peso</th>${TH}</tr></thead><tbody>${PRODS.map(p=>resumo(prodTag(p),m.porProduto[p])).join("")}${resumo("<b>Todos os produtos</b>",T,"tot")}</tbody></table></div>
+    <p class="note" style="margin:8px 0 0">Todas as médias são ponderadas: soma dos valores ÷ soma das sacas. Contrato maior pesa mais. O lucro realizado usa só as sacas com frete realizado lançado.${T.scFora>0.5?` ${n(T.scFora)} sc com preço A FIXAR ficam fora.`:""}</p></div>${blocos}`;
+}
 
 /* ---------------- posição por produto ---------------- */
 function renderPosicao(){
@@ -493,9 +510,9 @@ function show(v){
   document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on",s.id==="v-"+v));[...$("#nav").children].forEach(b=>b.classList.toggle("on",b.dataset.v===v));
   $("#posicao").hidden=!["contratos","compras","vendas"].includes(v);
   if(v==="param")renderParams(); if(v==="usuarios")carregarUsuarios();
-  if(v==="contratos"){renderKpis();renderTable();} if(v==="compras")renderCompras(); if(v==="vendas")renderVendas();
+  if(v==="contratos"){renderKpis();renderTable();} if(v==="medias")renderMedias(); if(v==="compras")renderCompras(); if(v==="vendas")renderVendas();
   window.scrollTo(0,0);}
-function renderAll(){renderPosicao();renderKpis();renderTable();renderCompras();renderVendas();renderDatalists();
+function renderAll(){renderPosicao();renderKpis();renderMedias();renderTable();renderCompras();renderVendas();renderDatalists();
   if($("#v-novo").classList.contains("on")){[...$("#vendBody").children].forEach(marcarOrigem);origemVenda();}}
 
 $("#nav").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.v==="novo"&&!form.editando&&!$("#formMsg").textContent&&!$("#cComp").value)resetForm(null);show(b.dataset.v);});

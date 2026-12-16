@@ -15,6 +15,7 @@ Sistema web para lançar **contratos de compra (produtores)** e **contratos de v
 - **Contratos:** os contratos já vinculados, no modelo da planilha (comprador, vendedores e resumo com preço médio ponderado). Tem filtros por produto e situação, busca, botão para copiar para o Excel, **Editar vínculos** e **Desvincular**, que devolve os contratos para as abas.
 - **Frete realizado:** você digita o frete em R$/sc direto na tabela e o lucro realizado é calculado na hora.
 - **Quadros do topo:** sacas fechadas por produto, lucro previsto, lucro realizado, crédito presumido, frete previsto x realizado, fretes pendentes e saldo a vincular. Cada quadro explica a própria conta ao passar o mouse.
+- **Médias:** aba com todos os contratos vinculados separados por produto, a média de cada produto e a de todos juntos (preço, frete e lucro por saca), sempre ponderada pelas sacas.
 - **+ Novo contrato:** cadastro do comprador e dos vendedores, com cidade de entrega e cidade de retirada. Mostra uma prévia dos cálculos antes de salvar.
 - **Parâmetros:** kg por saca e % de crédito presumido por produto.
 - **Usuários (só administrador):** criar usuário com e-mail e senha, definir o perfil, redefinir senha, enviar link de redefinição por e-mail, desativar e excluir.

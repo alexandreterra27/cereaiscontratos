@@ -137,6 +137,9 @@ table.grid input.frIn:disabled{background:transparent;border-color:transparent;c
 .posicao th:first-child,.posicao td:first-child{text-align:left}
 .posicao td{padding:5px 10px;text-align:right;font-variant-numeric:tabular-nums;border-bottom:1px solid #f1f3ef;white-space:nowrap}
 .posicao tr.tot td{font-weight:700;border-top:2px solid var(--line);border-bottom:0}
+.posicao .rolar{overflow-x:auto}
+.posicao .e{text-align:left}
+.posicao td.afix{color:var(--warn);font-weight:600;text-align:center}
 .posicao td.alerta{color:var(--warn);font-weight:700}
 .posicao .sub{display:block;font-size:11px;color:var(--muted);font-weight:400}
 nav .cnt{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:#e6c37a;color:#3b2c06;font-size:11px;font-weight:700;line-height:18px;text-align:center;margin-left:2px}

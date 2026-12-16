@@ -114,3 +114,37 @@ test("contratos vinculados usam preço da compra e volume do vínculo", () => {
   const vv = vinculadoPorContrato(vinculos);
   assert.equal(vv.compra.get("c2"), 120000);
 });
+
+// ---------------------------------------------------------------------
+// Médias ponderadas pelas sacas
+// ---------------------------------------------------------------------
+import { calcularMedias } from "../js/calc.js";
+
+test("médias são ponderadas pelas sacas, por contrato, por produto e no geral", () => {
+  const v = (sacas, preco, fretePrev, freteReal = null) => ({ volumeKg: sacas * 60, preco, fretePrev, freteReal });
+  const m = calcularMedias([
+    { produto: "soja", preco: 150, vendedores: [v(1000, 140, 8)] },        // 2 R$/sc
+    { produto: "soja", preco: 160, vendedores: [v(3000, 150, 4, 5)] },     // 6 R$/sc previsto, 5 realizado
+    { produto: "milho", preco: 70, vendedores: [v(6000, 60, 9)] },         // 1 R$/sc
+    { produto: "sorgo", preco: null, vendedores: [v(5000, 50, 0)] },       // a fixar: fora
+  ], params);
+  assert.deepEqual(m.porProduto.soja.contratos.map((x) => x.mLucro), [2, 6]);
+  assert.equal(m.porProduto.soja.mLucro, 5);         // 20.000 ÷ 4.000 (a simples daria 4)
+  assert.equal(m.porProduto.soja.mVenda, 157.5);
+  assert.equal(m.porProduto.soja.mCompra, 147.5);
+  assert.equal(m.porProduto.soja.mFrete, 5);
+  assert.equal(m.porProduto.soja.mReal, 5);          // só o contrato com frete realizado
+  assert.equal(m.porProduto.milho.mReal, null);
+  assert.equal(m.porProduto.sorgo.mLucro, null);
+  assert.equal(m.total.mLucro, 2.6);                 // 26.000 ÷ 10.000 (a média das médias daria 3)
+  assert.equal(m.total.scFora, 5000);
+});
+
+test("médias da planilha original fecham com os totais e com o resumo de cada contrato", () => {
+  const { porProduto, total } = calcularMedias(contratos, params);
+  assert.equal(r2(total.lucro), 1207449.73);
+  for (const L of porProduto.soja.contratos) {
+    const k = calcularContrato(L.c, params);
+    if (L.sc && !L.scFora) { assert.equal(r2(L.mLucro), r2(k.r.resM)); assert.equal(r2(L.mLucroCred), r2(k.r.resCredM)); }
+  }
+});

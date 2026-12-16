@@ -181,3 +181,37 @@ export function calcularPosicao(vendas, compras, vinculos, params) {
   for (const p of PRODUTOS) for (const k in total) total[k] += linhas[p][k];
   return { porProduto: linhas, total };
 }
+
+/**
+ * Médias por saca (R$/sc) de cada contrato, de cada produto e de todos juntos,
+ * SEMPRE ponderadas pelas sacas:  média = soma dos valores ÷ soma das sacas.
+ * A média geral soma tudo e divide pelo total de sacas (não é a média das médias).
+ *   previsto  = vendedores com preço fixado dos dois lados (usa frete previsto)
+ *   realizado = desses, só os que já têm frete realizado lançado
+ * Linhas com preço A FIXAR ficam fora dos valores e também das sacas.
+ */
+export function calcularMedias(contratos, params) {
+  const novo = () => ({ sc: 0, compra: 0, venda: 0, frete: 0, lucro: 0, credito: 0, scReal: 0, lucroReal: 0, scFora: 0 });
+  const somar = (a, b) => { for (const k in novo()) a[k] += b[k]; };
+  const medias = (L) => {
+    const m = (v, sc) => (sc ? v / sc : null);
+    L.mCompra = m(L.compra, L.sc); L.mVenda = m(L.venda, L.sc); L.mFrete = m(L.frete, L.sc);
+    L.mLucro = m(L.lucro, L.sc); L.mLucroCred = m(L.lucro + L.credito, L.sc); L.mReal = m(L.lucroReal, L.scReal);
+    return L;
+  };
+  const porProduto = {}, total = novo();
+  for (const p of PRODUTOS) porProduto[p] = { ...novo(), contratos: [] };
+  for (const c of contratos) {
+    const P = porProduto[c.produto]; if (!P) continue;
+    const L = novo(), k = calcularContrato(c, params);
+    for (const x of k.vs) {
+      if (!isN(x.resTot)) { L.scFora += x.sc; continue; }
+      L.sc += x.sc; L.compra += x.valor; L.venda += k.Pb * x.sc; L.frete += x.fretePrevTot;
+      L.lucro += x.resTot; L.credito += x.cred || 0;
+      if (isN(x.resRealTot)) { L.scReal += x.sc; L.lucroReal += x.resRealTot; }
+    }
+    somar(P, L); P.contratos.push({ c, ...medias(L) });
+  }
+  for (const p of PRODUTOS) { somar(total, porProduto[p]); medias(porProduto[p]); }
+  return { porProduto, total: medias(total) };
+}

@@ -36,6 +36,7 @@
     <button data-v="compras">Compras <span class="cnt" id="cntCompras"></span></button>
     <button data-v="vendas">Vendas <span class="cnt" id="cntVendas"></span></button>
     <button data-v="novo" class="so-edicao">+ Inserir contrato</button>
+    <button data-v="medias">Médias</button>
     <button data-v="param">Parâmetros</button>
     <button data-v="usuarios" class="so-admin">Usuários</button>
   </nav>
@@ -73,6 +74,9 @@
     <div class="tablewrap"><table class="grid" id="tbl"></table></div>
     <p class="note">Lucro previsto = (preço comprador − preço vendedor − frete previsto) × sacas. Lucro realizado = mesma conta com o frete realizado. A última coluna soma o crédito presumido ao lucro realizado. Digite o frete realizado (R$/sc) direto na coluna amarela e tecle Enter: o resultado aparece na hora. Para apagar, limpe o campo e tecle Enter. Frete: previsto − realizado = (frete previsto − frete realizado) × sacas: positivo é lucro no frete (gastou menos que o previsto), negativo é prejuízo no frete.</p>
   </section>
+
+  <!-- ===================== MÉDIAS (ponderadas) ===================== -->
+  <section class="view" id="v-medias"><div id="mediasCorpo"></div></section>
 
   <!-- ===================== COMPRAS (sem venda) ===================== -->
   <section class="view" id="v-compras">
